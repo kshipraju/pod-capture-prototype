@@ -194,6 +194,7 @@ details[open] summary::after { content: "–"; }
       <label class="toggle" for="oAuto"><span>Auto-capture when all checks pass</span><input type="checkbox" id="oAuto"></label>
       <label class="toggle" for="oNums"><span>Show live numbers in the camera</span><input type="checkbox" id="oNums"></label>
       <label class="toggle" for="oAi"><span>Run the AI parcel check after capture</span><input type="checkbox" id="oAi"></label>
+      <label class="toggle" for="oBuzz"><span id="buzzLabel">Buzz when a check fails</span><input type="checkbox" id="oBuzz"></label>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button class="ghost" type="button" id="resetBtn">Reset thresholds</button>
         <button class="ghost danger" type="button" id="clearBtn">Clear session log</button>
@@ -246,7 +247,9 @@ details[open] summary::after { content: "–"; }
 (() => {
   const $ = (s) => document.querySelector(s);
   const KEY = "smart-pod-capture.v1";
-  const DEFAULTS = { dark: 50, bright: 245, sharp: 60, steady: 10, needLabel: true, auto: true, nums: false, ai: true };
+  const DEFAULTS = { dark: 50, bright: 245, sharp: 60, steady: 10, needLabel: true, auto: true, nums: false, ai: true, buzz: true };
+  const canBuzz = typeof navigator.vibrate === "function";
+  function buzz() { if (S.cfg.buzz && canBuzz) { try { navigator.vibrate([90, 60, 90]); } catch {} } }
 
   // ---------- storage (per-phone convenience only) ----------
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
@@ -504,6 +507,7 @@ details[open] summary::after { content: "–"; }
     if (mode === "live") $("#cam").hidden = true;
     $("#review").hidden = false; $("#review").scrollTop = 0;
     renderReview();
+    if (current.fails.length) buzz();
     if (S.cfg.ai) runAi(token);
   }
 
@@ -627,7 +631,8 @@ details[open] summary::after { content: "–"; }
   function bindToggle(id, key) { const el = $(id); el.checked = !!S.cfg[key]; el.addEventListener("change", () => { S.cfg[key] = el.checked; save(); }); }
   function bindSettings() {
     bindRange("#tDark", "dark", "#vDark"); bindRange("#tSharp", "sharp", "#vSharp"); bindRange("#tSteady", "steady", "#vSteady");
-    bindToggle("#oLabel", "needLabel"); bindToggle("#oAuto", "auto"); bindToggle("#oNums", "nums"); bindToggle("#oAi", "ai");
+    bindToggle("#oLabel", "needLabel"); bindToggle("#oAuto", "auto"); bindToggle("#oNums", "nums"); bindToggle("#oAi", "ai"); bindToggle("#oBuzz", "buzz");
+    if (!canBuzz) { $("#oBuzz").disabled = true; $("#buzzLabel").textContent = "Buzz when a check fails (this phone's browser can't vibrate; iPhones can't)"; }
   }
   $("#resetBtn").addEventListener("click", () => {
     const keep = { needLabel: S.cfg.needLabel, auto: S.cfg.auto, nums: S.cfg.nums, ai: S.cfg.ai };
