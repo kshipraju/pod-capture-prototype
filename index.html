@@ -88,7 +88,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .sheet.flat { top: 42%; background: #fff; display: flex; flex-direction: column; }
 .reached { background: var(--green); color: #fff; text-align: center; padding: 12px; font-size: 16px; display: flex; gap: 8px; justify-content: center; align-items: center; border-radius: 22px 22px 0 0; margin: 4px 4px 0; }
 .reached svg { width: 20px; height: 20px; }
-.sheet.flat h2 { margin: 22px 16px 18px; font-size: 21px; font-weight: 600; text-align: center; }
+.sheet.flat h2 { margin: 22px 16px 18px; font-size: 19px; font-weight: 600; text-align: center; }
 .sheet.flat .ocard { margin: 0 16px; }
 .sheet.flat .btn { margin: auto 16px 0; width: calc(100% - 32px); }
 
@@ -109,7 +109,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 
 /* 4. proof */
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; padding: 0 16px; }
-.tile { aspect-ratio: 1 / .98; border-radius: 14px; background: var(--card); border: 1px solid #e4e4e4; display: grid; place-items: center; align-content: center; gap: 8px; padding: 8px; text-align: center; font-size: 15px; line-height: 1.25; }
+.tile { aspect-ratio: 1 / .98; border-radius: 14px; background: var(--card); border: 1px solid #e4e4e4; display: grid; place-items: center; align-content: center; gap: 8px; padding: 8px; text-align: center; font-size: 14px; line-height: 1.25; }
 .tile svg { width: 30px; height: 30px; color: #8c949c; }
 .tile[aria-pressed="true"] { background: var(--purple); color: #fff; border-color: var(--purple); }
 .tile[aria-pressed="true"] svg { color: #fff; }
@@ -140,7 +140,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .chip small { font: 500 11px var(--mono); opacity: .85; }
 .frame { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); width: 76%; aspect-ratio: 4 / 3.4; border-radius: 16px; box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 0 0 100vmax rgba(0,0,0,.2); z-index: 2; pointer-events: none; }
 .frame p { position: absolute; left: 0; right: 0; bottom: -30px; margin: 0; text-align: center; font-size: 12.5px; color: #f1f1f1; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.s-cam.plain .chips, .s-cam.plain .frame, .s-cam.plain .cant, .s-cam.plain .report { display: none; }
+.s-cam.plain .chips, .s-cam.plain .frame, .s-cam.plain .cant, .s-cam.plain .report, .s-cam.nl .frame { display: none; }
 .panel { background: var(--cam-panel); padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); display: grid; gap: 14px; }
 .note { text-align: center; min-height: 66px; display: grid; align-content: center; gap: 8px; }
 .note .h { display: inline-flex; justify-self: center; align-items: center; gap: 8px; color: var(--orange); font-size: 16px; }
@@ -227,9 +227,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .rng input { width: 100%; accent-color: var(--purple); }
 .rng .mono { font-family: var(--mono); }
 .demo-actions { display: grid; gap: 8px; margin-top: 12px; }
-.demo-bubble { position: absolute; left: 0; top: 47%; width: 26px; height: 60px; border-radius: 0 12px 12px 0; background: var(--purple); color: #fff; display: grid; place-items: center; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.demo-bubble { position: absolute; left: 0; top: 66%; width: 26px; height: 60px; border-radius: 0 12px 12px 0; background: var(--purple); color: #fff; display: grid; place-items: center; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .demo-bubble svg { width: 18px; height: 18px; }
-.toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 60; background: #1d1d1f; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; width: max-content; max-width: calc(100% - 32px); text-align: center; }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); top: 40%; z-index: 60; background: #1d1d1f; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; width: max-content; max-width: calc(100% - 32px); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .spin, .torch.pulse { animation: none; } .knob.snap, .shutter span { transition: none; } }
 </style>
 
@@ -344,7 +344,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   <section class="screen s-cam" id="s-cam" aria-label="POD camera" hidden>
     <div class="preview">
       <video id="video" playsinline muted autoplay></video>
-      <div class="nolive" id="noLive" hidden><div><b>Live preview isn't allowed in this window</b>Tap the white button to open your phone's camera. The photo is checked the moment it comes back. For the live checks, open the GitHub Pages link on your phone.</div></div>
+      <div class="nolive" id="noLive" hidden><div><b id="noLiveH">Live preview isn't allowed in this window</b><span id="noLiveT">Tap the white button to open your phone's camera. The photo is checked the moment it comes back. For the live checks, open the GitHub Pages link on your phone.</span></div></div>
       <div class="camtop">
         <button class="dark-btn" type="button" id="camBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
         <button class="samples" type="button" id="samplesBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>Sample Images</button>
@@ -737,9 +737,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
     }
     if (liveOk) startLive(); else showNoLive();
   }
-  function showNoLive() { $("#noLive").hidden = false; video.hidden = true; }
+  function showNoLive() {
+    $("#noLive").hidden = false; video.hidden = true; $("#s-cam").classList.add("nl");
+    if (!(window.claude && window.claude.use)) {
+      $("#noLiveH").textContent = "Live camera didn't start";
+      $("#noLiveT").textContent = "Allow camera access, or tap the white button to use your camera app. The photo is checked the moment it comes back.";
+    }
+  }
   async function startLive() {
-    $("#noLive").hidden = true; video.hidden = false;
+    $("#noLive").hidden = true; video.hidden = false; $("#s-cam").classList.remove("nl");
     if (!L.stream) {
       try {
         L.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -878,10 +884,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
       const dark = mean < P.dark;
       const rep = dark ? 99 : nearestRepeat(hash);
       let code = extra.code;
-      if (!code && scannerOn()) code = await readCode(scaled(canvas, canvas.width, canvas.height, 1280));
+      // R12: label read is logged only; skipped if the scanner takes over 500 ms.
+      if (!code && scannerOn()) code = await Promise.race([readCode(scaled(canvas, canvas.width, canvas.height, 800)), new Promise((r) => setTimeout(() => r("__slow"), 500))]);
       if (token !== ckToken) return;
       S.readings = { mean, sharp, rep, move: extra.moveAtShutter, live: extra.live };
-      S.label = code === undefined ? "Scanner not available" : code ? `Read "${code.slice(0, 40)}" (doesn't match ${O.awb})` : "No barcode read";
+      S.label = code === undefined ? "Scanner not available" : code === "__slow" ? "Skipped: scanner took over 500 ms" : code ? `Read "${code.slice(0, 40)}" (doesn't match ${O.awb})` : "No barcode read";
       const pending = { canvas, hash: dark ? null : hash };
       if (CAM.plain) { accept(pending, []); return; }
       const ty = TYPES[P.order];
