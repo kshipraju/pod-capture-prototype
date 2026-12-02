@@ -113,7 +113,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .tile svg { width: 30px; height: 30px; color: #8c949c; }
 .tile[aria-pressed="true"] { background: var(--purple); color: #fff; border-color: var(--purple); }
 .tile[aria-pressed="true"] svg { color: #fff; }
-.upload { margin: 20px 16px 0; width: calc((100% - 32px - 24px) / 3); aspect-ratio: 1 / 1.35; }
+.podgrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; padding: 0 16px; }
+.upload { position: relative; aspect-ratio: 1 / 1.35; }
+.upload .cap { font-size: 13px; color: var(--muted); }
+.upload .rm { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 13px; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
 .upload .camic { width: 52px; height: 52px; border-radius: 50%; background: #ececec; display: grid; place-items: center; }
 .upload .camic svg { width: 22px; height: 22px; color: var(--purple); }
 .upload img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
@@ -190,7 +193,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .done-ic svg { width: 52px; height: 52px; }
 .done-top h1 { margin: 0 0 4px; font-size: 24px; }
 .done-top p { margin: 0; color: var(--muted); }
-.done-photo { width: 120px; height: 120px; object-fit: cover; border-radius: 14px; display: block; margin: 18px auto 0; border: 1px solid var(--line); }
+.done-photos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.done-photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .log { margin: 22px 16px 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .log h2 { margin: 0; padding: 12px 14px; font-size: 13px; font-weight: 600; color: var(--muted); background: #fafafa; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .06em; }
 .lr { display: grid; grid-template-columns: 42% minmax(0,1fr); gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
@@ -333,7 +337,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
         <button class="tile" type="button" data-c="Dropped at doorstep" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18H6z"/><circle cx="15" cy="12" r="1.1" fill="#fff"/></svg>Dropped at doorstep</button>
         <button class="tile" type="button" data-c="Other" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="14" r="2.6"/><circle cx="16.5" cy="14" r="2.6"/></svg>Other</button>
       </div>
-      <button class="tile upload" type="button" id="uploadTile" hidden></button>
+      <div class="lbl-sm" id="podLbl" style="margin:22px 16px 10px" hidden>POD photo · 1 needed</div>
+      <div class="podgrid" id="podGrid" hidden></div>
       <p class="proofnote" id="proofNote" hidden></p>
       <div style="height:24px"></div>
     </div>
@@ -381,7 +386,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
         <div class="done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <h1>Order delivered</h1>
         <p><span data-f="awb"></span> · <span id="doneTime"></span></p>
-        <img class="done-photo" id="donePhoto" alt="POD photo submitted">
+        <div class="done-photos" id="donePhotos"></div>
       </div>
       <section class="log" aria-label="What the app logged"><h2>Demo only: what the app logged (R11)</h2><div id="logRows"></div></section>
     </div>
@@ -484,6 +489,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
     qcom: { pay: "Prepaid · QCom",         checks: "dark", overrideAfter: 0 },
     cod:  { pay: "₹ 120.00",               checks: "none" },
   };
+  const MAXP = 4;   // photos per delivery in this demo; 1 is needed to mark delivered
   const NAMES = ["Ananya", "Rahul", "Meera", "Imran", "Kavya"];
 
   // ---------- rider copy (PRD "Rider experience and copy"; Hindi is a draft for ops/training review) ----------
@@ -527,8 +533,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   function newOrder() {
     O = { awb: "GS92" + String(10000000 + seq * 7919).slice(-8), seller: "demo seller", orderId: "NEWW" + String(45366000 + seq),
       name: NAMES[seq % NAMES.length], addr: "HSR LAYOUT 560102", items: ["Running shoes", "Sports socks (2)"] };
-    S = { collected: null, photoUrl: null, kb: 0, dims: "", retakes: 0, shots: 0, override: false, overrideFails: [], escape: null,
-      forcePlain: false, camWhy: null, camOpenAt: 0, acceptedAt: 0, hash: null, readings: null, label: null, deliveredAt: 0 };
+    S = { collected: null, photos: [], allShots: 0, retakes: 0, shots: 0, override: false, overrideFails: [], escape: null,
+      forcePlain: false, camWhy: null, camOpenAt: 0, acceptedAt: 0, readings: null, label: null, deliveredAt: 0 };
     renderOrder();
   }
   function renderOrder() {
@@ -607,29 +613,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   });
   function renderProof() {
     for (const x of $$("#tiles .tile")) x.setAttribute("aria-pressed", String(x.dataset.c === S.collected));
-    const up = $("#uploadTile");
-    up.hidden = !S.collected; up.textContent = "";
-    if (S.photoUrl) {
-      up.classList.add("has");
-      const im = document.createElement("img"); im.src = S.photoUrl; im.alt = "POD photo";
-      const re = document.createElement("span"); re.className = "re"; re.textContent = "Retake";
-      up.append(im, re); up.setAttribute("aria-label", "Retake POD photo");
-    } else {
-      up.classList.remove("has");
+    const g = $("#podGrid"), n = $("#proofNote");
+    g.hidden = !S.collected; $("#podLbl").hidden = !S.collected; g.textContent = "";
+    $("#podLbl").textContent = S.photos.length ? `POD photos · ${S.photos.length} of ${MAXP}` : "POD photo · 1 needed";
+    S.photos.forEach((p, i) => {
+      const d = document.createElement("div"); d.className = "tile upload has";
+      const im = document.createElement("img"); im.src = p.url; im.alt = `POD photo ${i + 1}`;
+      const cap = document.createElement("span"); cap.className = "cap"; cap.textContent = `Photo ${i + 1}`;
+      const x = document.createElement("button"); x.type = "button"; x.className = "rm"; x.setAttribute("aria-label", `Remove photo ${i + 1}`); x.textContent = "✕";
+      x.addEventListener("click", () => { const [gone] = S.photos.splice(i, 1); if (gone && gone.url.startsWith("blob:")) URL.revokeObjectURL(gone.url); renderProof(); });
+      d.append(im, cap, x); g.append(d);
+    });
+    if (S.photos.length < MAXP) {
+      const add = document.createElement("button"); add.type = "button"; add.className = "tile upload";
       const c = document.createElement("span"); c.className = "camic";
-      c.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l1.5-2h5L16 5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12.5" r="3.4" fill="#ececec"/></svg>';
-      const l = document.createElement("span"); l.textContent = "Upload POD";
-      up.append(c, l); up.removeAttribute("aria-label");
+      c.innerHTML = S.photos.length ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l1.5-2h5L16 5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12.5" r="3.4" fill="#ececec"/></svg>';
+      const l = document.createElement("span"); l.textContent = S.photos.length ? "Add photo" : "Upload POD";
+      add.append(c, l); add.addEventListener("click", () => openCamera()); g.append(add);
     }
-    const n = $("#proofNote");
-    n.hidden = !S.photoUrl;
-    n.textContent = S.photoUrl ? (S.escape ? `No parcel photo: ${S.escape}. Photo of the door or building added.` : "Photo added.") : "";
-    $("#markBtn").disabled = !(S.collected && S.photoUrl);
+    const esc = S.photos.filter((p) => p.escape).map((p) => p.escape);
+    n.hidden = !esc.length;
+    n.textContent = esc.length ? `No parcel photo: ${esc.join(", ")}. Photo of the door or building added.` : "";
+    $("#markBtn").disabled = !(S.collected && S.photos.length);
   }
-  $("#uploadTile").addEventListener("click", () => openCamera());
   $("#markBtn").addEventListener("click", () => {
     S.deliveredAt = Date.now();
-    if (S.hash) { HASHES.push(S.hash); HASHES = HASHES.slice(-20); }
+    for (const p of S.photos) if (p.hash) HASHES.push(p.hash);
+    HASHES = HASHES.slice(-20);
     seq++; save();
     renderDone(); go("done");
   });
@@ -870,7 +880,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   let ckToken = 0;
   function recheck(canvas, extra) {
     const token = ++ckToken;
-    S.shots++;
+    S.shots++; S.allShots++;
     const disp = scaled(canvas, canvas.width, canvas.height, 1080);
     $("#shot").src = disp.toDataURL("image/jpeg", 0.82);
     $("#okBadge").hidden = true;
@@ -959,43 +969,52 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
     x.fillText(`HSR Layout, Bengaluru · 12.9121, 77.6446 · ${when}`, Math.round(bar * 0.4), out.height - bar / 2);
     let blob = await new Promise((r) => out.toBlob(r, "image/webp", 0.8));
     if (!blob || blob.type !== "image/webp") blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.8));
-    if (S.photoUrl) URL.revokeObjectURL(S.photoUrl);
-    S.photoUrl = blob ? URL.createObjectURL(blob) : out.toDataURL("image/jpeg", 0.8);
-    S.kb = blob ? Math.round(blob.size / 1024) : 0; S.dims = `${out.width}×${out.height} ${blob && blob.type === "image/webp" ? "WebP" : "JPEG"}`;
-    S.hash = CAM.plain ? null : p.hash;
-    S.acceptedAt = performance.now();
-    S.forcePlain = false;
+    S.photos.push({
+      url: blob ? URL.createObjectURL(blob) : out.toDataURL("image/jpeg", 0.8),
+      kb: blob ? Math.round(blob.size / 1024) : 0, dims: `${out.width}×${out.height} ${blob && blob.type === "image/webp" ? "WebP" : "JPEG"}`,
+      hash: CAM.plain ? null : p.hash, camWhy: CAM.why, passed: !CAM.plain && !S.override,
+      override: S.override, fails: S.overrideFails.slice(), escape: S.escape, readings: S.readings, label: S.label, retakes: S.retakes,
+    });
+    if (!S.acceptedAt) S.acceptedAt = performance.now();
+    // reset the per-photo state for the next photo
+    S.retakes = 0; S.shots = 0; S.override = false; S.overrideFails = []; S.escape = null; S.forcePlain = false; S.readings = null; S.label = null;
     stopLive();
     renderProof(); go("proof");
   }
 
   // ---------- 7. delivered ----------
+  // A delivery is flagged only if no photo passed the checks and at least one was "Use this photo" or "Cannot take photo?".
   function bucket() {
-    const flagged = S.override || !!S.escape;
-    if (!flagged) return { flagged: false, text: "Not flagged" };
+    const ph = S.photos;
+    const flagged = !ph.some((p) => p.passed) && ph.some((p) => p.override || p.escape);
+    if (!flagged) return { flagged: false, text: ph.some((p) => p.passed) ? "Not flagged: at least one photo passed" : "Not flagged" };
     if (TYPES[P.order].otp) return { flagged: true, text: "Closed automatically: OTP verified" };
-    if (S.escape) return { flagged: true, text: "Priority review within 24 h (no parcel photo, no OTP)" };
+    if (ph.some((p) => p.escape)) return { flagged: true, text: "Priority review within 24 h (no parcel photo, no OTP)" };
     return { flagged: true, text: "Sample: 1 in 10 reviewed. Closes itself if tonight's score is 0.6 or more" };
+  }
+  const CAMTEXT = { escape: "No parcel photo", cod: "Today's camera (COD out of Phase 1)", kill: "Plain camera (kill switch, R10)", reported: "Plain camera (rider reported a problem, R13)", slow: "Plain camera (checks slow to start, R8)" };
+  function photoLine(p) {
+    const r = p.readings;
+    const status = p.escape ? `No parcel photo: ${p.escape}` : p.camWhy ? CAMTEXT[p.camWhy] : p.override ? `Used anyway (${p.fails.join(", ")} failed)` : "Passed checks";
+    const read = r && !p.camWhy ? ` · Light ${Math.round(r.mean)} (min ${P.dark}) · Clear ${Math.round(r.sharp)} (min ${P.sharp})${r.move != null ? ` · Moving ${r.move.toFixed(1)}` : ""}${r.rep < 99 ? ` · ${r.rep}/64 bits from an old photo` : ""}` : "";
+    return `${status}${p.retakes ? ` · ${p.retakes} retake${p.retakes === 1 ? "" : "s"}` : ""}${read} · ${p.kb} KB ${p.dims}`;
   }
   function renderDone() {
     $("#doneTime").textContent = new Date(S.deliveredAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    $("#donePhoto").src = S.photoUrl || "";
+    const strip = $("#donePhotos"); strip.textContent = "";
+    S.photos.forEach((p, i) => { const im = document.createElement("img"); im.src = p.url; im.alt = `POD photo ${i + 1}`; strip.append(im); });
     const typeName = { sdd: "SDD/NDD prepaid, no OTP", otp: "SDD/NDD prepaid, OTP verified", qcom: "QCom prepaid", cod: "COD" }[P.order];
-    const camText = { null: "Smart checks", escape: "Plain camera (no parcel photo)", cod: "Today's camera (COD out of Phase 1)", kill: "Plain camera (kill switch, R10)", reported: "Plain camera (rider reported a problem, R13)", slow: "Plain camera (checks slow to start, R8)" }[String(S.camWhy)];
-    const r = S.readings;
     const b = bucket();
+    const lab = S.photos.map((p) => p.label).find((l) => l && l.startsWith("Read")) || (S.photos.find((p) => p.label) || {}).label;
     const rows = [
       ["Order type", typeName],
       ["Collected by", S.collected],
-      ["Camera", camText],
-      ["Photos taken", `${S.shots} (${S.retakes} retake${S.retakes === 1 ? "" : "s"})`],
-      ["Last photo readings", r ? `Light ${Math.round(r.mean)} (min ${P.dark}) · Clear ${Math.round(r.sharp)} (min ${P.sharp})${r.move != null ? ` · Moving ${r.move.toFixed(1)} (max ${P.steady})` : ""}${r.rep < 99 ? ` · Closest old photo ${r.rep}/64 bits apart` : ""}` : "–"],
-      ["Used a failed photo", S.override ? `Yes: ${S.overrideFails.join(", ")} failed` : "No"],
-      ["No parcel photo", S.escape ? `Yes: ${S.escape}` : "No"],
+      ["POD photos", `${S.photos.length} (1 needed, up to ${MAXP})`],
+      ...S.photos.map((p, i) => [`Photo ${i + 1}`, photoLine(p), p.passed ? "good" : (p.override || p.escape) ? "flag" : ""]),
+      ["Photos taken, incl. retakes", String(S.allShots)],
       ["Flagged for review", b.text, b.flagged ? "flag" : "good"],
-      ["Label read (R12, logged only)", S.label || "–"],
-      ["Camera open to photo OK", S.camOpenAt && S.acceptedAt ? ((S.acceptedAt - S.camOpenAt) / 1000).toFixed(1) + " s" : "–"],
-      ["Upload size (R6)", S.kb ? `${S.kb} KB · ${S.dims}` : "–"],
+      ["Label read (R12, logged only)", lab || "–"],
+      ["Camera open to first photo OK", S.camOpenAt && S.acceptedAt ? ((S.acceptedAt - S.camOpenAt) / 1000).toFixed(1) + " s" : "–"],
     ];
     const box = $("#logRows"); box.textContent = "";
     for (const [k, v, cls] of rows) {
